@@ -1,0 +1,151 @@
+.auth-page {
+    min-height: 100vh;
+    display: grid;
+    grid-template-columns: 1.1fr 1fr;
+}
+
+.auth-hero {
+    padding: 3rem clamp(2rem, 5vw, 4.5rem);
+    background:
+        radial-gradient(circle at 15% 10%, rgba(18, 184, 166, 0.22), transparent 45%),
+        var(--color-card);
+    border-right: 1px solid var(--color-border);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 1.25rem;
+
+    h2 {
+        font-size: clamp(2rem, 3.6vw, 3rem);
+        letter-spacing: -0.02em;
+
+        span { color: var(--color-primary); }
+    }
+
+    p {
+        color: var(--color-muted);
+        font-size: 1.1rem;
+    }
+
+    ul {
+        display: grid;
+        gap: 0.6rem;
+        margin-top: 0.5rem;
+    }
+
+    li {
+        padding-left: 1.6rem;
+        position: relative;
+        color: var(--color-text);
+
+        &::before {
+            content: "";
+            position: absolute;
+            left: 0;
+            top: 0.55em;
+            width: 0.7rem;
+            height: 0.7rem;
+            border-radius: 50%;
+            background: var(--color-primary);
+        }
+    }
+}
+
+.auth-panel {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem 1.25rem;
+}
+
+.auth-card {
+    width: 100%;
+    max-width: 420px;
+    background: var(--color-card);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    padding: 2rem;
+    box-shadow: var(--shadow-card);
+
+    h1 {
+        font-size: 1.6rem;
+        margin-bottom: 0.35rem;
+    }
+
+    &__brand {
+        display: none;
+        margin-bottom: 1.25rem;
+    }
+
+    &__subtitle {
+        color: var(--color-muted);
+        margin-bottom: 1.5rem;
+    }
+
+    &__footer {
+        margin-top: 1.25rem;
+        text-align: center;
+        color: var(--color-muted);
+        font-size: 0.92rem;
+    }
+}
+
+@media (max-width: 860px) {
+    .auth-page {
+        grid-template-columns: 1fr;
+    }
+
+    .auth-hero {
+        display: none;
+    }
+
+    .auth-card__brand {
+        display: block;
+    }
+}
+
+@media (max-width: 480px) {
+    .auth-card {
+        padding: 1.5rem 1.1rem;
+    }
+}
+
+/* ---------- one-time code + helper links ---------- */
+.otp-input {
+    text-align: center;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 1.75rem;
+    font-weight: 700;
+    letter-spacing: 0.5em;
+    padding-left: 0.5em; // visually re-centres the text after the trailing letter-spacing
+}
+
+.field-aside {
+    margin-top: 0.4rem;
+    text-align: right;
+    font-size: 0.88rem;
+}
+
+.resend-row {
+    margin-top: 1rem;
+    text-align: center;
+    color: var(--color-muted);
+    font-size: 0.9rem;
+
+    &__wait {
+        color: var(--color-text);
+        font-variant-numeric: tabular-nums;
+    }
+}
+
+.link-button {
+    background: none;
+    border: 0;
+    padding: 0;
+    font: inherit;
+    color: var(--color-primary);
+    cursor: pointer;
+
+    &:hover:not(:disabled) { text-decoration: underline; }
+    &:disabled { opacity: 0.6; cursor: not-allowed; }
+}

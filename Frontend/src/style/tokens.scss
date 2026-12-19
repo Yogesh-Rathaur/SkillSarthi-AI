@@ -1,0 +1,25 @@
+:root {
+    /* SkillSaarthi AI palette */
+    --color-primary: #12B8A6;
+    --color-primary-hover: #0FA192;
+    --color-primary-soft: rgba(18, 184, 166, 0.14);
+    --color-bg: #101D2D;
+    --color-card: #17283A;
+    --color-panel: #1E3348;
+    --color-border: #2A4259;
+    --color-text: #F1F5F9;
+    --color-muted: #94A3B8;
+    --color-on-primary: #08222A;
+
+    --color-success: #34D399;
+    --color-warning: #FBBF24;
+    --color-danger: #F87171;
+
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 18px;
+    --shadow-card: 0 10px 30px rgba(0, 0, 0, 0.28);
+
+    --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+    --font-heading: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+}
