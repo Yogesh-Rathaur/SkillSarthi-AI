@@ -19,7 +19,7 @@ function getTransporter() {
     return transporter
 }
 
-const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ c ]))
+const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]))
 
 const COPY = {
     verify_email: {
@@ -35,7 +35,7 @@ const COPY = {
 }
 
 function buildMessage({ code, purpose, username, minutes }) {
-    const c = COPY[ purpose ]
+    const c = COPY[purpose]
     const greeting = username ? `Hi ${username},` : "Hi,"
     const text = [
         greeting,
@@ -61,16 +61,39 @@ function buildMessage({ code, purpose, username, minutes }) {
     return { subject: c.subject, text, html }
 }
 
+async function sendViaResend({ apiKey, from, to, subject, html, text }) {
+    const response = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: {
+            "Authorization": `Bearer ${apiKey}`,
+            "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+            from,
+            to: [to],
+            subject,
+            html,
+            text,
+        }),
+    })
+
+    if (!response.ok) {
+        const errBody = await response.json().catch(() => ({}))
+        throw new Error(errBody.message || `Resend API error (${response.status})`)
+    }
+}
+
 /**
  * Sends a one-time code. Throws AppError(503) when the email cannot be sent so the
  * caller can tell the user instead of silently pretending it worked.
  */
 async function sendOtpEmail({ to, code, purpose, username, expiresInMinutes = 10 }) {
     const env = getEnv()
+    const resendApiKey = process.env.RESEND_API_KEY
 
-    if (!env.EMAIL_CONFIGURED) {
+    if (!resendApiKey && !env.EMAIL_CONFIGURED) {
         if (env.IS_PROD) {
-            console.error("Email is not configured: set SMTP_USER and SMTP_PASS.")
+            console.error("Email is not configured: set RESEND_API_KEY or SMTP_USER/SMTP_PASS.")
             throw new AppError(503, "Email service is not available right now. Please try again later.", "EMAIL_UNAVAILABLE")
         }
         // Development convenience: no SMTP credentials needed to try the flow locally.
@@ -80,13 +103,22 @@ async function sendOtpEmail({ to, code, purpose, username, expiresInMinutes = 10
 
     const message = buildMessage({ code, purpose, username, minutes: expiresInMinutes })
     try {
-        await getTransporter().sendMail({
-            from: env.EMAIL_FROM || `SkillSaarthi AI <${env.SMTP_USER}>`,
-            to,
-            ...message,
-        })
+        if (resendApiKey) {
+            await sendViaResend({
+                apiKey: resendApiKey,
+                from: env.EMAIL_FROM || "SkillSaarthi AI <onboarding@resend.dev>",
+                to,
+                ...message,
+            })
+        } else {
+            await getTransporter().sendMail({
+                from: env.EMAIL_FROM || `SkillSaarthi AI <${env.SMTP_USER}>`,
+                to,
+                ...message,
+            })
+        }
     } catch (err) {
-        // Log the reason (e.g. EAUTH, ETIMEDOUT) but never credentials or the code.
+        // Log the reason (e.g. EAUTH, ETIMEDOUT, Resend error) but never credentials or the code.
         console.error(`Failed to send ${purpose} email:`, err.code || err.message)
         throw new AppError(503, "We couldn't send the email right now. Please try again in a moment.", "EMAIL_SEND_FAILED")
     }
