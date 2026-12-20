@@ -61,6 +61,29 @@ function buildMessage({ code, purpose, username, minutes }) {
     return { subject: c.subject, text, html }
 }
 
+async function sendViaBrevo({ apiKey, fromEmail, fromName, to, subject, html, text }) {
+    const response = await fetch("https://api.brevo.com/v3/smtp/email", {
+        method: "POST",
+        headers: {
+            "api-key": apiKey,
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+        },
+        body: JSON.stringify({
+            sender: { name: fromName || "SkillSaarthi AI", email: fromEmail },
+            to: [{ email: to }],
+            subject,
+            htmlContent: html,
+            textContent: text,
+        }),
+    })
+
+    if (!response.ok) {
+        const errBody = await response.json().catch(() => ({}))
+        throw new Error(errBody.message || `Brevo API error (${response.status})`)
+    }
+}
+
 async function sendViaResend({ apiKey, from, to, subject, html, text }) {
     const response = await fetch("https://api.resend.com/emails", {
         method: "POST",
@@ -89,11 +112,12 @@ async function sendViaResend({ apiKey, from, to, subject, html, text }) {
  */
 async function sendOtpEmail({ to, code, purpose, username, expiresInMinutes = 10 }) {
     const env = getEnv()
+    const brevoApiKey = process.env.BREVO_API_KEY
     const resendApiKey = process.env.RESEND_API_KEY
 
-    if (!resendApiKey && !env.EMAIL_CONFIGURED) {
+    if (!brevoApiKey && !resendApiKey && !env.EMAIL_CONFIGURED) {
         if (env.IS_PROD) {
-            console.error("Email is not configured: set RESEND_API_KEY or SMTP_USER/SMTP_PASS.")
+            console.error("Email is not configured: set BREVO_API_KEY, RESEND_API_KEY, or SMTP_USER/SMTP_PASS.")
             throw new AppError(503, "Email service is not available right now. Please try again later.", "EMAIL_UNAVAILABLE")
         }
         // Development convenience: no SMTP credentials needed to try the flow locally.
@@ -103,7 +127,16 @@ async function sendOtpEmail({ to, code, purpose, username, expiresInMinutes = 10
 
     const message = buildMessage({ code, purpose, username, minutes: expiresInMinutes })
     try {
-        if (resendApiKey) {
+        if (brevoApiKey) {
+            const fromEmail = env.SMTP_USER || "trathaur2@gmail.com"
+            await sendViaBrevo({
+                apiKey: brevoApiKey,
+                fromEmail,
+                fromName: "SkillSaarthi AI",
+                to,
+                ...message,
+            })
+        } else if (resendApiKey) {
             await sendViaResend({
                 apiKey: resendApiKey,
                 from: env.EMAIL_FROM || "SkillSaarthi AI <onboarding@resend.dev>",
@@ -118,7 +151,7 @@ async function sendOtpEmail({ to, code, purpose, username, expiresInMinutes = 10
             })
         }
     } catch (err) {
-        // Log the reason (e.g. EAUTH, ETIMEDOUT, Resend error) but never credentials or the code.
+        // Log the reason (e.g. EAUTH, ETIMEDOUT, Brevo/Resend error) but never credentials or the code.
         console.error(`Failed to send ${purpose} email:`, err.code || err.message)
         throw new AppError(503, "We couldn't send the email right now. Please try again in a moment.", "EMAIL_SEND_FAILED")
     }
